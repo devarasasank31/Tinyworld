@@ -36,3 +36,6 @@ Thumbs.db
 # Misc
 coverage/
 *.tsbuildinfo
+test-results/
+*.png
+!favicon.svg

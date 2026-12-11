@@ -25,7 +25,7 @@ import { usePixels } from "@/hooks/usePixels";
 import { usePlacement } from "@/hooks/usePlacement";
 import { useAuth } from "@/context/AuthContext";
 import { useToast } from "@/components/ui/Toast";
-import type { Pixel } from "@/lib/types";
+import type { Pixel, ViewportState } from "@/lib/types";
 import { isValidCoordinate } from "@/lib/utils";
 
 const CLICK_THRESHOLD_PX = 4;
@@ -34,7 +34,7 @@ interface WorldCanvasProps {
   worldWidth?: number;
   worldHeight?: number;
   containerRef: RefObject<HTMLDivElement>;
-  viewportInstance: ReturnType<typeof useViewport>["viewportInstance"];
+  viewport: ViewportState;
   pan: ReturnType<typeof useViewport>["pan"];
   zoomAt: ReturnType<typeof useViewport>["zoomAt"];
   resetView: ReturnType<typeof useViewport>["resetView"];
@@ -49,7 +49,7 @@ export function WorldCanvas({
   worldWidth = 256,
   worldHeight = 256,
   containerRef,
-  viewportInstance,
+  viewport,
   pan,
   zoomAt,
   resetView,
@@ -93,19 +93,18 @@ export function WorldCanvas({
   const draw = useCallback(() => {
     const renderer = rendererRef.current;
     const canvas = canvasRef.current;
-    const vp = viewportInstance;
-    if (!renderer || !canvas || !vp) return;
-    renderer.resize(canvas.clientWidth, canvas.clientHeight);
+    if (!renderer || !canvas) return;
+    renderer.resize(canvas.clientWidth, canvas.height);
     const hover = hoverScreenRef.current;
     renderer.draw(pixelsRef.current, {
       worldWidth,
       worldHeight,
       cellSize,
-      viewport: vp,
+      viewport,
       hoverCell: hover ? { x: Math.floor(hover.x), y: Math.floor(hover.y) } : undefined,
     });
     renderFrameRef.current = requestAnimationFrame(draw);
-  }, [cellSize, worldWidth, worldHeight]);
+  }, [cellSize, worldWidth, worldHeight, viewport]);
 
   useEffect(() => {
     renderFrameRef.current = requestAnimationFrame(draw);
@@ -118,20 +117,42 @@ export function WorldCanvas({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  /** Convert screen coordinates to snapped integer grid cell coordinates. */
   const screenToCell = useCallback(
     (sx: number, sy: number) => {
-      const vp = viewportInstance;
-      if (!vp) return null;
-      return vp.screenToCell(sx, sy);
+      const { offsetX, offsetY, zoom } = viewport;
+      const cellW = cellSize * zoom;
+      return {
+        x: Math.floor(offsetX + sx / cellW),
+        y: Math.floor(offsetY + sy / cellW),
+      };
     },
-    [],
+    [viewport, cellSize],
+  );
+
+  /** Convert grid coordinates to screen coordinates (for hover readout). */
+  const gridToScreen = useCallback(
+    (gx: number, gy: number) => {
+      const { offsetX, offsetY, zoom } = viewport;
+      const cellW = cellSize * zoom;
+      return {
+        x: (gx - offsetX) * cellW,
+        y: (gy - offsetY) * cellW,
+      };
+    },
+    [viewport, cellSize],
   );
 
   const onPointerDown = useCallback((e: React.PointerEvent) => {
     pointerStartRef.current = { x: e.clientX, y: e.clientY };
     isDraggingRef.current = false;
     setIsDrawing(false);
-    canvasRef.current?.setPointerCapture(e.pointerId);
+    try {
+      canvasRef.current?.setPointerCapture(e.pointerId);
+    } catch {
+      // Pointer capture may fail (e.g. synthesized pointer events); placement
+      // does not depend on it.
+    }
   }, []);
 
   const onPointerMove = useCallback((e: React.PointerEvent) => {
@@ -198,8 +219,6 @@ export function WorldCanvas({
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
-      const vp = viewportInstance;
-      if (!vp) return;
       switch (e.key) {
         case "ArrowLeft": pan(-20, 0); e.preventDefault(); break;
         case "ArrowRight": pan(20, 0); e.preventDefault(); break;
@@ -228,11 +247,11 @@ export function WorldCanvas({
       style={{ touchAction: "none" }}
     >
       <canvas ref={canvasRef} className="absolute inset-0 block" />
-      {hoverCoord && hoverScreenRef.current && viewportInstance && (
+      {hoverCoord && hoverScreenRef.current && (
         <div className="absolute z-20 pointer-events-none text-[10px] font-mono text-blue-200 drop-shadow-md"
              style={{
-               left: viewportInstance.gridToScreen(hoverCoord.x, hoverCoord.y).x + 8,
-               top: viewportInstance.gridToScreen(hoverCoord.x, hoverCoord.y).y + 8,
+               left: gridToScreen(hoverCoord.x, hoverCoord.y).x + 8,
+               top: gridToScreen(hoverCoord.x, hoverCoord.y).y + 8,
              }}>
           {hoverCoord.x}, {hoverCoord.y}
         </div>

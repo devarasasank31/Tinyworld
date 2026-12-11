@@ -18,7 +18,6 @@ export function WorldPage() {
   const {
     containerRef,
     viewport,
-    viewportInstance,
     pan,
     zoomAt,
     resetView,
@@ -30,7 +29,7 @@ export function WorldPage() {
       <div ref={containerRef} className="flex-1 relative min-h-[56vh] md:min-h-[calc(100vh-7rem)]">
         <WorldCanvas
           containerRef={containerRef}
-          viewportInstance={viewportInstance}
+          viewport={viewport}
           pan={pan}
           zoomAt={zoomAt}
           resetView={resetView}
