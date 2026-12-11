@@ -31,14 +31,15 @@ commit hash, and push status.
 | 23 | Add guest sign-in prompt | components/auth/AuthPrompt.tsx | `npx tsc --noEmit` passes | 458f17c | pushed |
 | 24 | Add README.md | README.md | docs only | 4216e4c | pushed |
 | 25 | Add architecture document and contributing guide | docs/architecture.md, CONTRIBUTING.md | docs only | 612b584 | pushed |
-| 26 | Final build and test verification | `npm run build`, `npm test` | build OK; 29/29 unit+integration tests pass | (see below) | pushed |
-| 27 | Finalize build log | docs/BUILD_LOG.md | docs only | (see below) | pending |
+| 26 | Final build and test verification | `npm run build`, `npm test` | build OK; 29/29 unit+integration tests pass | 72e9b43 | pushed |
+| 27 | Finalize build log | docs/BUILD_LOG.md | docs only | f9ac515 | pushed |
+| 28 | Fix canvas viewport transform; complete E2E suite | src/components/canvas/WorldCanvas.tsx, src/components/pages/WorldPage.tsx, src/main.tsx, e2e/world.spec.ts, .gitignore | build OK; 29/29 unit tests; 8/8 E2E tests | 81133d8 | pushed |
 
 ## Notes
 
 - The two earliest commits (b4dd54f "probe: test push access" and its
   revert 1f21c1c) predate this build log and were push-access probes only.
-- Genuine feature commits: 25 (e273b39 through 612b584), plus
-  verification commits 26-27 below.
-- All commits were pushed to origin/main without force-push or history
-  rewriting.
+- Genuine feature commits: 28 (e273b39 through 81133d8, excluding the 2 probe
+  commits), plus 2 probe/revert commits that predate this build log.
+- All 30 commits were pushed to origin/main without force-push or history
+  rewriting; working tree is clean.
